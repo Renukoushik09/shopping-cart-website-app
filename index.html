@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shopping cart</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <button id="cart-toggle-btn" onclick="toggleCart()">🛒</button>
+    <button class="toast" id="toast">Product Add</button>
+    <div class="left">
+      <span class="s1">🛒 Krayvik</span><br />
+      <input
+        type="text"
+        placeholder="secrch product..."
+        oninput="searchProducts()"
+        id="search"
+      />
+      <div class="products" id="products">
+        <div class="product">
+          <img
+            class="img1"
+            src="Samsung-Galaxy-S25-Ultra-Titanium-Silverblue-frontimage.webp"
+            alt=""
+          />
+          <p class="p1">Samsung Galaxy S25 Ultra</p>
+          <p class="p2">$130</p>
+          <button class="add">add to Cart</button>
+        </div>
+      </div>
+    </div>
+    <div class="cart">
+      <span class="s2">🛍️Your Cart</span>
+      <div class="cart-c" id="cart-c"></div>
+      <p class="total" id="total">Total:$0</p>
+    </div>
+    <script>
+      const products = [
+        {
+          id: 1,
+          name: "Xiaomi 15 Ultra 5G",
+          price: 101,
+          image: "Xiaomi 15 Ultra 5G.webp",
+          slug: "Xiaomi 15 Ultra 5G",
+        },
+        {
+          id: 2,
+          name: "vivo X200 Pro",
+          price: 151,
+          image: "vivo X200 Pro.webp",
+          slug: "vivo X200 Pro",
+        },
+        {
+          id: 3,
+          name: "vivo X Fold 5",
+          price: 181,
+          image: "vivo X Fold 5.webp",
+          slug: "vivo X Fold 5",
+        },
+        {
+          id: 4,
+          name: "Samsung-Galaxy-S25-Ultra",
+          price: 201,
+          image: "Samsung-Galaxy-S25-Ultra.webp",
+          slug: "Samsung-Galaxy-S25-Ultra",
+        },
+        {
+          id: 5,
+          name: "realme GT 7",
+          price: 251,
+          image: "realme GT 7.jpg",
+          slug: "realme GT 7",
+        },
+        {
+          id: 6,
+          name: "realme GT 7 Pro",
+          price: 111,
+          image: "realme GT 7 Pro.jpg",
+          slug: "realme GT 7 Pro",
+        },
+        {
+          id: 7,
+          name: "OPPO Reno14 Pro",
+          price: 121,
+          image: "OPPO Reno14 Pro.webp",
+          slug: "OPPO Reno14 Pro",
+        },
+        {
+          id: 8,
+          name: "OPPO Find X8 Pro",
+          price: 220,
+          image: "OPPO Find X8 Pro.webp",
+          slug: "OPPO Find X8 Pro",
+        },
+      ];
+
+      let cart = [];
+
+      function searchProducts() {
+        let query = document.getElementById("search").value.toLocaleLowerCase();
+
+        let filtered = products.filter((product) => {
+          return product.name.toLocaleLowerCase().includes(query);
+        });
+        displayProducts(filtered);
+      }
+
+      function displayProducts(filtered = products) {
+        let productDiv = document.getElementById("products");
+        productDiv.innerHTML = "";
+        filtered.forEach((product) => {
+          let productContainer = document.createElement("div");
+          productContainer.classList.add("product");
+          productContainer.innerHTML = `
+           <img class="img1" src="${product.image}" alt="" />
+          <p class="p1">${product.name}</p>
+          <p class="p2">${product.price}</p>
+          <button class="add" onclick="addToCart(${product.id})">add to Cart</button>
+          `;
+          productDiv.appendChild(productContainer);
+        });
+      }
+      function addToCart(id) {
+        let selectedProduct = products.find((product) => product.id === id);
+        let existingItem = cart.find((item) => item.id === id);
+
+        if (existingItem) {
+          existingItem.quantity++;
+        } else {
+          cart.push({ ...selectedProduct, quantity: 1 });
+        }
+        showToast();
+        updateCart();
+      }
+      function updateCart() {
+        let cartDiv = document.getElementById("cart-c");
+        cartDiv.innerHTML = "";
+
+        let totalAmount = 0;
+
+        if (cart.length === 0) {
+          cartDiv.innerHTML = "<p>Your cart is empty</p>";
+          document.getElementById("total").textContent = "Total:$0";
+          localStorage.removeItem("cart");
+          return;
+        }
+        cart.forEach((item, index) => {
+          let cartItem = document.createElement("div");
+          cartItem.classList.add("cart-p");
+
+          totalAmount += item.price * item.quantity;
+
+          cartItem.innerHTML = `
+            <img src="${item.image}" alt="${item.name}" />
+          <p>${item.name} - ${item.price}</p>
+          <input type="number" min="1" value="${item.quantity}" onchange="quantityUpdata(${index},this.value)"/>
+          <button onclick="remove(${index})">Remove</button>
+            `;
+          cartDiv.appendChild(cartItem);
+        });
+        document.getElementById("total").textContent = `Total:${totalAmount}`;
+
+        localStorage.setItem("cart", JSON.stringify(cart));
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        const storedCart = localStorage.getItem("cart");
+        if (storedCart) {
+          cart = JSON.parse(storedCart);
+          updateCart();
+        }
+      });
+
+      function remove(index) {
+        cart.splice(index, 1);
+        updateCart();
+      }
+      function quantityUpdata(index, quantity) {
+        cart[index].quantity = Math.max(1, quantity);
+        updateCart();
+      }
+
+      displayProducts();
+
+      function toggleCart() {
+        const cart = document.querySelector(".cart");
+        const toggleBtn = document.getElementById("cart-toggle-btn");
+
+        cart.classList.toggle("open");
+        if (cart.classList.contains("open")) {
+          toggleBtn.textContent = "❌";
+        } else {
+          toggleBtn.textContent = "🛒";
+        }
+      }
+      function showToast() {
+        const toast = document.getElementById("toast");
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2000);
+      }
+    </script>
+  </body>
+</html>
